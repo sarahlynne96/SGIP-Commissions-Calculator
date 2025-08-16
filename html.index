@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SGIP Sales Commission & Margin Calculator</title>
+  <style>
+    :root { --bg:#0b1020; --card:#141b2d; --muted:#98a2b3; --text:#e6eaf2; --accent:#6ee7ff; --accent2:#a7f3d0; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji"; background: linear-gradient(180deg, #0b1020, #0f1530); color: var(--text); }
+    .container { max-width: 1100px; margin: 32px auto; padding: 0 16px; }
+    .title { font-size: 28px; font-weight: 800; letter-spacing: .2px; }
+    .grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    @media (min-width: 980px){ .grid { grid-template-columns: 420px 1fr; gap: 20px; }}
+    .card { background: rgba(20,27,45,.9); border: 1px solid rgba(255,255,255,.08); border-radius: 16px; padding: 16px; box-shadow: 0 20px 40px rgba(0,0,0,.25); }
+    .section-title { font-size: 14px; text-transform: uppercase; color: var(--muted); letter-spacing: 1.4px; margin: 4px 0 12px; }
+    .row { display: grid; grid-template-columns: 1fr 130px; gap: 8px; align-items: center; margin: 8px 0; }
+    .row label { font-size: 13px; color: #d6dbe7; }
+    .row input, .row select { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.12); background: #0e1427; color: var(--text); font-size: 14px; }
+    .row input[type="checkbox"] { width: 18px; height: 18px; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .btns { display:flex; gap:10px; flex-wrap:wrap; margin-top: 8px; }
+    button { background: linear-gradient(135deg, var(--accent), var(--accent2)); color:#001019; border:0; padding:10px 14px; border-radius: 12px; font-weight:700; cursor:pointer; }
+    button.secondary { background: #0e1427; color: var(--text); border: 1px solid rgba(255,255,255,.12); }
+    .kpi-grid { display:grid; grid-template-columns: repeat(2,1fr); gap:12px; }
+    @media(min-width:700px){ .kpi-grid { grid-template-columns: repeat(3,1fr); }}
+    .kpi { background:#0e1427; border:1px solid rgba(255,255,255,.08); border-radius:14px; padding:14px; }
+    .kpi .label { font-size:12px; color:var(--muted); }
+    .kpi .value { font-size:20px; font-weight:800; margin-top:6px; }
+    .table { width:100%; border-collapse: collapse; margin-top: 12px; }
+    .table th, .table td { border-bottom: 1px dashed rgba(255,255,255,.12); padding: 10px 6px; text-align: right; font-variant-numeric: tabular-nums; }
+    .table th:first-child, .table td:first-child { text-align: left; }
+    .pill { display:inline-block; padding:2px 8px; border-radius:999px; background: rgba(110,231,255,.15); color: var(--accent); font-size: 12px; font-weight: 700; }
+    .footer { color: var(--muted); font-size: 12px; margin-top: 14px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="title">SGIP Sales Commission & Margin Calculator</div>
+    <div class="muted" style="margin:6px 0 18px">Defaults reflect Equity/Equity Resiliency: <span class="pill">$3,100/kW solar</span> + <span class="pill">$1,100/kWh storage</span>. Adjust any field to match your deal.</div>
+
+    <div class="grid">
+      <!-- Inputs -->
+      <div class="card">
+        <div class="section-title">System Inputs</div>
+        <div class="row"><label>Solar Size (kW)</label><input id="solarKw" type="number" min="0" step="0.1" value="8"></div>
+        <div class="row"><label>Battery Count</label><input id="batteryCount" type="number" min="0" step="1" value="3"></div>
+        <div class="row"><label>kWh per Battery</label><input id="kwhPerBatt" type="number" min="0" step="0.1" value="9.7"></div>
+
+        <div class="section-title" style="margin-top:18px">Incentive Rates</div>
+        <div class="row"><label>Solar Incentive ($/kW)</label><input id="solarRate" type="number" min="0" step="50" value="3100"></div>
+        <div class="row"><label>Storage Incentive ($/kWh)</label><input id="storageRate" type="number" min="0" step="50" value="1100"></div>
+        <div class="row"><label>ITC %</label><input id="itcPct" type="number" min="0" max="100" step="1" value="30"></div>
+
+        <div class="section-title" style="margin-top:18px">Caps & Options</div>
+        <div class="row"><label>Storage Single-Family Cap ($)</label><input id="storageCap" type="number" min="0" step="100" value="33000"></div>
+        <div class="row"><label>Apply Storage Cap?</label><input id="applyCap" type="checkbox" checked></div>
+
+        <div class="section-title" style="margin-top:18px">Sales & PM</div>
+        <div class="row"><label>Sales Commission ($/W)</label><input id="salesPerW" type="number" min="0" step="0.05" value="0.5"></div>
+        <div class="row"><label>Sales Commission ($/battery)</label><input id="salesPerBatt" type="number" min="0" step="50" value="1000"></div>
+        <div class="row"><label>PM Fee ($/W) to Installer</label><input id="pmPerW" type="number" min="0" step="0.1" value="1"></div>
+
+        <div class="section-title" style="margin-top:18px">Pricing</div>
+        <div class="row"><label>TEPC (Project Price) $</label><input id="tepc" type="number" min="0" step="100" value="81000"></div>
+        <div class="btns">
+          <button id="btnMaxTepc">Set TEPC to Max (SGIP / (1-ITC%))</button>
+          <button id="btnPreset4" class="secondary">Preset: 4 kW + 3 batt</button>
+          <button id="btnPreset8" class="secondary">Preset: 8 kW + 3 batt</button>
+          <button id="btnPreset12" class="secondary">Preset: 12 kW + 3 batt</button>
+        </div>
+      </div>
+
+      <!-- Outputs -->
+      <div class="card">
+        <div class="section-title">Results</div>
+        <div class="kpi-grid">
+          <div class="kpi"><div class="label">SGIP (Solar)</div><div id="kpiSolar" class="value">$0</div></div>
+          <div class="kpi"><div class="label">SGIP (Storage)</div><div id="kpiStorage" class="value">$0</div></div>
+          <div class="kpi"><div class="label">SGIP Total</div><div id="kpiTotal" class="value">$0</div></div>
+          <div class="kpi"><div class="label">Max TEPC Cutoff</div><div id="kpiMaxTEPC" class="value">$0</div></div>
+          <div class="kpi"><div class="label">ITC @ TEPC</div><div id="kpiITC" class="value">$0</div></div>
+          <div class="kpi"><div class="label">Sales Commission</div><div id="kpiSales" class="value">$0</div></div>
+        </div>
+
+        <table class="table">
+          <thead>
+            <tr><th>Metric</th><th>Amount</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>PM Fee (to Installer)</td><td id="tdPM">$0</td></tr>
+            <tr><td><b>Margin (Including ITC)</b> <span class="muted">TEPC − Sales + PM</span></td><td id="tdMarginIncl"><b>$0</b></td></tr>
+            <tr><td><b>Margin (Excluding ITC)</b> <span class="muted">TEPC − ITC − Sales + PM</span></td><td id="tdMarginExcl"><b>$0</b></td></tr>
+          </tbody>
+        </table>
+
+        <div class="footer">Notes: Max TEPC is computed as SGIP / (1 − ITC%). Storage cap applied if enabled. This tool mirrors the example structure used in your SGIP scenarios.</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    const inputs = [
+      'solarKw','batteryCount','kwhPerBatt','solarRate','storageRate','itcPct','storageCap','applyCap','salesPerW','salesPerBatt','pmPerW','tepc'
+    ].map($);
+
+    function fmt(n){
+      if(isNaN(n)) return '$0';
+      return n.toLocaleString(undefined,{style:'currency',currency:'USD',maximumFractionDigits:0});
+    }
+
+    function calc(){
+      const solarKw = parseFloat($('solarKw').value)||0;
+      const battCount = parseInt($('batteryCount').value)||0;
+      const kwhPerBatt = parseFloat($('kwhPerBatt').value)||0;
+      const solarRate = parseFloat($('solarRate').value)||0;
+      const storageRate = parseFloat($('storageRate').value)||0;
+      const itcPct = (parseFloat($('itcPct').value)||0)/100;
+      const storageCap = parseFloat($('storageCap').value)||0;
+      const applyCap = $('applyCap').checked;
+      const salesPerW = parseFloat($('salesPerW').value)||0;
+      const salesPerBatt = parseFloat($('salesPerBatt').value)||0;
+      const pmPerW = parseFloat($('pmPerW').value)||0;
+      const tepc = parseFloat($('tepc').value)||0;
+
+      // Incentives
+      const solarSGIP = solarKw * solarRate;
+      const totalKWh = battCount * kwhPerBatt;
+      let storageSGIP = totalKWh * storageRate;
+      if(applyCap) storageSGIP = Math.min(storageSGIP, storageCap);
+      const totalSGIP = solarSGIP + storageSGIP;
+
+      const maxTEPC = totalSGIP / (1 - itcPct || 1);
+      const itc = tepc * itcPct;
+
+      // Sales & PM
+      const watts = solarKw * 1000;
+      const salesCommission = (salesPerW * watts) + (salesPerBatt * battCount);
+      const pmFee = pmPerW * watts;
+
+      // Margins (same convention as your examples)
+      const marginInclITC = tepc - salesCommission + pmFee;
+      const marginExclITC = tepc - itc - salesCommission + pmFee;
+
+      // Render
+      $('kpiSolar').textContent = fmt(solarSGIP);
+      $('kpiStorage').textContent = fmt(storageSGIP);
+      $('kpiTotal').textContent = fmt(totalSGIP);
+      $('kpiMaxTEPC').textContent = isFinite(maxTEPC)? fmt(maxTEPC) : '—';
+      $('kpiITC').textContent = fmt(itc);
+      $('kpiSales').textContent = fmt(salesCommission);
+      $('tdPM').textContent = fmt(pmFee);
+      $('tdMarginIncl').textContent = fmt(marginInclITC);
+      $('tdMarginExcl').textContent = fmt(marginExclITC);
+    }
+
+    inputs.forEach(el=>{
+      el.addEventListener('input', calc);
+      el.addEventListener('change', calc);
+    });
+
+    $('btnMaxTepc').addEventListener('click', ()=>{
+      // set TEPC to max cutoff based on current SGIP & ITC
+      const solarKw = parseFloat($('solarKw').value)||0;
+      const battCount = parseInt($('batteryCount').value)||0;
+      const kwhPerBatt = parseFloat($('kwhPerBatt').value)||0;
+      const solarRate = parseFloat($('solarRate').value)||0;
+      const storageRate = parseFloat($('storageRate').value)||0;
+      const itcPct = (parseFloat($('itcPct').value)||0)/100;
+      const storageCap = parseFloat($('storageCap').value)||0;
+      const applyCap = $('applyCap').checked;
+
+      const solarSGIP = solarKw * solarRate;
+      const totalKWh = battCount * kwhPerBatt;
+      let storageSGIP = totalKWh * storageRate;
+      if(applyCap) storageSGIP = Math.min(storageSGIP, storageCap);
+      const totalSGIP = solarSGIP + storageSGIP;
+      const maxTEPC = totalSGIP / (1 - itcPct || 1);
+      if(isFinite(maxTEPC)){
+        $('tepc').value = Math.round(maxTEPC);
+        calc();
+      }
+    });
+
+    const preset = (kw)=>{
+      $('solarKw').value = kw;
+      $('batteryCount').value = 3;
+      $('kwhPerBatt').value = 9.7;
+      calc();
+    };
+    $('btnPreset4').addEventListener('click', ()=> preset(4));
+    $('btnPreset8').addEventListener('click', ()=> preset(8));
+    $('btnPreset12').addEventListener('click', ()=> preset(12));
+
+    // Init
+    calc();
+  </script>
+</body>
+</html>
